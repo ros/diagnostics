@@ -34,7 +34,9 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <thread>
 
@@ -306,4 +308,53 @@ TEST(DiagnosticUpdater, testTimeStampStatus) {
     "Name should not be set by TimeStapmStatus";
   EXPECT_STREQ("Timestamp Status", ts.getName().c_str()) <<
     "Name should be \"Timestamp Status\"";
+}
+
+TEST(DiagnosticUpdater, testStopAndStart) {
+  rclcpp::init(0, nullptr);
+
+  auto node = std::make_shared<rclcpp::Node>("test_diagnostics_updater_stop_start");
+  std::atomic<int> messages{0};
+  auto subscription = node->create_subscription<diagnostic_msgs::msg::DiagnosticArray>(
+    "/diagnostics", 10,
+    [&messages](diagnostic_msgs::msg::DiagnosticArray::ConstSharedPtr) {++messages;});
+
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
+  auto spin_until = [&executor](std::function<bool()> done, std::chrono::milliseconds timeout) {
+      const auto end = std::chrono::steady_clock::now() + timeout;
+      while (!done() && std::chrono::steady_clock::now() < end) {
+        executor.spin_once(10ms);
+      }
+      return done();
+    };
+  auto spin_for = [&spin_until](std::chrono::milliseconds duration) {
+      spin_until([]() {return false;}, duration);
+    };
+
+  diagnostic_updater::Updater updater(node, 0.1);
+  updater.stop();
+  // A task added while stopped does not publish its starting-up status.
+  updater.add(
+    "task", [](diagnostic_updater::DiagnosticStatusWrapper & stat) {
+      stat.summary(diagnostic_msgs::msg::DiagnosticStatus::OK, "OK");
+    });
+  spin_for(500ms);
+  EXPECT_EQ(0, messages) << "a stopped updater published";
+
+  updater.start();
+  EXPECT_TRUE(spin_until([&messages]() {return messages > 0;}, 2s)) <<
+    "no update after start()";
+
+  updater.stop();
+  spin_for(200ms);  // let messages that were already sent arrive
+  const int after_stop = messages;
+  spin_for(500ms);
+  EXPECT_EQ(after_stop, messages) << "updates continued after stop()";
+
+  updater.force_update();
+  EXPECT_TRUE(spin_until([&]() {return messages > after_stop;}, 2s)) <<
+    "force_update() did not publish while stopped";
+
+  rclcpp::shutdown();
 }
