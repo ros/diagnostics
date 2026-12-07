@@ -23,6 +23,8 @@ There is also the possibility to merge multiple DiagnosticStatusWrapper into one
 
 ### Updater
 This class is used to collect the diagnostic messages and to publish them.
+It starts publishing as soon as it is created.
+`stop()` pauses the periodic updates and `start()` resumes them, so a lifecycle node can call `stop()` after creating the updater, `start()` in `on_activate()` and `stop()` in `on_deactivate()`.
 
 ### DiagnosedPublisher
 A ROS publisher with included diagnostics. 
