@@ -415,6 +415,33 @@ public:
   }
 
   /**
+   * \brief Stops the periodic updates.
+   *
+   * While stopped, the updater does not publish on its own: there are no
+   * periodic updates, and tasks added in the meantime do not publish their
+   * starting-up status. force_update() and broadcast() still publish.
+   * This lets a lifecycle node keep its diagnostics quiet until it is
+   * activated.
+   *
+   * \note setPeriod() starts the periodic updates again.
+   */
+  void stop()
+  {
+    update_timer_->cancel();
+  }
+
+  /**
+   * \brief Restarts the periodic updates after stop().
+   *
+   * The next update is published one period later. The updater starts on
+   * its own when it is constructed, so this is only needed after stop().
+   */
+  void start()
+  {
+    update_timer_->reset();
+  }
+
+  /**
    * \brief Forces to send out an update for all known DiagnosticStatus.
    */
   void force_update()
