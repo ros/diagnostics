@@ -25,7 +25,7 @@ class TestUpdaterStartStop(unittest.TestCase):
         self.node = rclpy.create_node('test_updater_start_stop')
         self.messages = []
         self.node.create_subscription(
-            DiagnosticArray, '/diagnostics', self.messages.append, 10)
+            DiagnosticArray, '/diagnostics', self.on_diagnostics, 10)
         self.executor = SingleThreadedExecutor()
         self.executor.add_node(self.node)
 
@@ -33,6 +33,13 @@ class TestUpdaterStartStop(unittest.TestCase):
         self.executor.shutdown()
         self.node.destroy_node()
         rclpy.shutdown()
+
+    def on_diagnostics(self, msg):
+        # Count only this node's diagnostics: tests of other packages can
+        # publish on /diagnostics at the same time.
+        prefix = self.node.get_name() + ': '
+        if any(status.name.startswith(prefix) for status in msg.status):
+            self.messages.append(msg)
 
     def spin_until(self, done, timeout):
         end = time.monotonic() + timeout

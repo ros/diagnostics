@@ -38,6 +38,7 @@
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <string>
 #include <thread>
 
 #include "diagnostic_updater/diagnostic_status_wrapper.hpp"
@@ -314,10 +315,20 @@ TEST(DiagnosticUpdater, testStopAndStart) {
   rclcpp::init(0, nullptr);
 
   auto node = std::make_shared<rclcpp::Node>("test_diagnostics_updater_stop_start");
+  // Count only this node's diagnostics: tests of other packages can publish on
+  // /diagnostics at the same time.
+  const std::string prefix = std::string(node->get_name()) + ": ";
   std::atomic<int> messages{0};
   auto subscription = node->create_subscription<diagnostic_msgs::msg::DiagnosticArray>(
     "/diagnostics", 10,
-    [&messages](diagnostic_msgs::msg::DiagnosticArray::ConstSharedPtr) {++messages;});
+    [&messages, prefix](diagnostic_msgs::msg::DiagnosticArray::ConstSharedPtr msg) {
+      for (const auto & status : msg->status) {
+        if (status.name.rfind(prefix, 0) == 0) {
+          ++messages;
+          return;
+        }
+      }
+    });
 
   rclcpp::executors::SingleThreadedExecutor executor;
   executor.add_node(node);
