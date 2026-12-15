@@ -52,10 +52,10 @@ def generate_test_description():
             executable='ntp_monitor.py',
             name='ntp_monitor',
             output='screen',
-            arguments=['--offset-tolerance', '100000',
-                       '--error-offset-tolerance', '200000',
+            arguments=['--offset-tolerance', '100000000',
+                       '--error-offset-tolerance', '200000000',
                        '--ntp_hostname', 'ntp.ubuntu.com']
-            # 100s, 200s, we are not testing if your clock is correct
+            # 100s, 200s (in us), we are not testing if your clock is correct
         ),
         launch_testing.actions.ReadyToTest()
     ])
