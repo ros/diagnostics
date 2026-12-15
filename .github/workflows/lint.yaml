@@ -11,14 +11,15 @@ on:
 jobs:
   ament_lint:
     name: Ament lint
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS: 1
     steps:
       - uses: actions/checkout@v7
-      - uses: ros-tooling/setup-ros@0.7.19
+      - uses: ros-tooling/setup-ros@0.7.22
         with:
           required-ros-distributions: rolling
+          use-ros2-testing: true
       - name: Run ament linters
         run: |
           source /opt/ros/rolling/setup.bash
