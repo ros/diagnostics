@@ -94,6 +94,7 @@ if(BUILD_TESTING)
   # target_link_libraries(status_msg_test ${PROJECT_NAME})
 
   find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_updater_start_stop.py "test/test_updater_start_stop.py")
   ament_add_pytest_test(diagnostic_updater_test.py "test/diagnostic_updater_test.py")
   ament_add_pytest_test(test_DiagnosticStatusWrapper.py "test/test_diagnostic_status_wrapper.py")
   # ament_add_pytest_test(status_msg_test.py "test/status_msg_test.py")
