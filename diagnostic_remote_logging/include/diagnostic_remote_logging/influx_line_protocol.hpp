@@ -39,6 +39,8 @@
 #ifndef DIAGNOSTIC_REMOTE_LOGGING__INFLUX_LINE_PROTOCOL_HPP_
 #define DIAGNOSTIC_REMOTE_LOGGING__INFLUX_LINE_PROTOCOL_HPP_
 
+#include <cmath>
+#include <sstream>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -74,11 +76,71 @@ std::string escapeSpace(const std::string & input)
   return result;
 }
 
+// Escape the characters that are special in a measurement name (comma and
+// space). Newlines are dropped: InfluxDB uses '\n' to separate points, so a
+// newline inside a diagnostic string would split or corrupt the written line.
+std::string escapeMeasurement(const std::string & input)
+{
+  std::string result;
+  for (char c : input) {
+    if (c == '\n') {
+      continue;
+    }
+    if (c == ',' || c == ' ') {
+      result += '\\';
+    }
+    result += c;
+  }
+  return result;
+}
+
+// Escape the characters that are special in tag keys and tag values as well
+// as in field keys (comma, equals sign and space). Newlines are dropped as
+// in escapeMeasurement.
+std::string escapeTag(const std::string & input)
+{
+  std::string result;
+  for (char c : input) {
+    if (c == '\n') {
+      continue;
+    }
+    if (c == ',' || c == '=' || c == ' ') {
+      result += '\\';
+    }
+    result += c;
+  }
+  return result;
+}
+
+// Escape the characters that are special inside a quoted string field value
+// (backslash and double quote). Newlines are dropped as in escapeMeasurement.
+std::string escapeStringFieldValue(const std::string & input)
+{
+  std::string result;
+  for (char c : input) {
+    if (c == '\n') {
+      continue;
+    }
+    if (c == '\\' || c == '"') {
+      result += '\\';
+    }
+    result += c;
+  }
+  return result;
+}
+
 bool is_number(const std::string & s)
 {
   std::istringstream iss(s);
   double d;
-  return iss >> std::noskipws >> d && iss.eof();
+  if (!(iss >> std::noskipws >> d) || !iss.eof()) {
+    return false;
+  }
+  // Depending on the standard library, "nan" and "inf" either fail to parse
+  // as doubles or yield a non-finite value; either way they are not valid
+  // line-protocol float literals, so anything non-finite must be written as
+  // a string.
+  return std::isfinite(d);
 }
 
 std::string formatValues(const std::vector<diagnostic_msgs::msg::KeyValue> & values)
@@ -91,12 +153,12 @@ std::string formatValues(const std::vector<diagnostic_msgs::msg::KeyValue> & val
       continue;
     }
 
-    formatted += escapeSpace(kv.key) + "=";
+    formatted += escapeTag(kv.key) + "=";
 
     if (is_number(kv.value)) {
       formatted += kv.value;
     } else {
-      formatted += "\"" + kv.value + "\"";
+      formatted += "\"" + escapeStringFieldValue(kv.value) + "\"";
     }
     formatted += ",";
   }
@@ -138,20 +200,20 @@ void statusToInfluxLineProtocol(
   const std::string & timestamp_str)
 {
   auto [ns, node, name] = splitName(status.name);
-  output += escapeSpace(node);
+  output += escapeMeasurement(node);
   if (!ns.empty()) {
-    output += ",ns=" + escapeSpace(ns);
+    output += ",ns=" + escapeTag(ns);
   }
   if (!name.empty()) {
-    output += ",name=" + escapeSpace(name);
+    output += ",name=" + escapeTag(name);
   }
   if (!status.hardware_id.empty()) {
-    output += ",hardware_id=" + escapeSpace(status.hardware_id);
+    output += ",hardware_id=" + escapeTag(status.hardware_id);
   }
   output += " level=" + std::to_string(status.level);
 
   if (!status.message.empty()) {
-    output += ",message=\"" + status.message + "\"";
+    output += ",message=\"" + escapeStringFieldValue(status.message) + "\"";
   }
 
   auto formatted_key_values = formatValues(status.values);
