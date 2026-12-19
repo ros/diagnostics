@@ -1,108 +1,50 @@
-General information about this repository, including legal information, build instructions and known issues/limitations, are given in [README.md](../README.md) in the repository root.
+General information about this repository, including legal information, build instructions and known issues/limitations, is given in [README.md](../README.md) in the repository root.
 
 # The self_test package
-This package can be used to implement self tests for ROS packages.
 
-# Overview
-It publishes a service for the node to call to perform the self test.
-This then performs multiple user-defined checks on the node and reports the results.
+This package provides a service for running user-defined self-tests in a ROS 2 node. A `TestRunner` executes the registered tests in order and returns their diagnostic statuses, a hardware identifier and an overall pass/fail result.
 
-# Example
-The file [selftest_example.cpp](example/selftest_example.cpp) contains an example of how to use the self_test package.
+## Example
 
-When we then call `$ ros2 run self_test run_selftest` we get the following output:
-```
-[INFO] [...] [...]: Self test FAILED for device with id: [12345]
-[INFO] [...] [...]: 1) Pretest
-[INFO] [...] [...]: 	Pretest completed successfully.
-[INFO] [...] [...]: 2) ID Lookup
-[INFO] [...] [...]: 	ID Lookup successful
-[INFO] [...] [...]: 3) Exception generating test
-[ERROR] [...] [...]: 	Uncaught exception: we did something that threw an exception
-[INFO] [...] [...]: 4) Value generating test
-[INFO] [...] [...]: 	We successfully changed the value.
-[INFO] [...] [...]: 	[some value] 42
-[INFO] [...] [...]: 5) Value testing test
-[INFO] [...] [...]: 	We observed the change in value
+The [selftest_example.cpp](example/selftest_example.cpp) demonstrates how to register several tests, set a hardware ID, and share state between tests.
+
+Start the example node:
+
+```bash
+ros2 run self_test selftest_example
 ```
 
-# C++ API
-The `TestRunner` class is the main class for self tests.
-It has a method `_add` which must be used to add the specific test as callback methods.
-The `TestRunner` then advertises the relevant `self_test` service and calls the aforemntioned callbacks when requested.
+In another terminal, run its self-test using the node's name:
 
-# Nodes
-## run_selftest
-This node is used to call the self test service.
-
-## Running a Self-Test
-
-You can get a list of the available subtests with the rosservice
-command:
-
-```
-$ rosservice list | grep "/self_test$"
-/hokuyo_node/self_test
+```bash
+ros2 run self_test run_selftest /self_test_example_node
 ```
 
+The client prints the overall result and the diagnostic level, message and key-value data for each test. The example uses the hardware ID `12345`.
 
+## Running a self-test
 
-You can then run the self test using rosservice:
+List the available self-test services:
 
-```
-$ rosservice call /hokuyo_node/self_test
-```
-
-
-
-You can get different output with the *deprecated* `run_selftest`
-node: 
-
-```
-$ rosrun self_test run_selftest /hokuyo_node/self_test
+```bash
+ros2 service list -t | grep '/self_test '
 ```
 
+Call a service directly, for example:
 
+```bash
+ros2 service call /self_test_example_node/self_test diagnostic_msgs/srv/SelfTest '{}'
+```
+
+Alternatively, use `ros2 run self_test run_selftest NODE_NAME`, where `NODE_NAME` is the fully qualified name of the node providing the self-test service. The client waits for `NODE_NAME/self_test` to become available, sends the request and prints the test results.
 
 ## C++ API
 
-The
-[self_test::TestRunner](http://www.ros.org/doc/api/self_test/html/classself__test_1_1TestRunner.html)
-class will advertise a service "self_test". When called, it will
-perform a check on the node's connection status, and any other checks a
-developer wants to perform on a node or device.
+[`self_test::TestRunner`](include/self_test/test_runner.hpp) advertises a [`diagnostic_msgs/srv/SelfTest`](https://docs.ros.org/en/rolling/p/diagnostic_msgs/srv/SelfTest.html) service on `<node_name>/self_test` in the node's namespace.
+It inherits task registration from `diagnostic_updater::DiagnosticTaskVector`.
+Use `add()` to register named diagnostic callbacks, `removeByName()` to remove one, and `setID()` in a test to supply the hardware ID.
+Callbacks receive a `diagnostic_updater::DiagnosticStatusWrapper` to populate with their result.
 
-An example use of the self_test package's API can be found in
-[self_test/src/selftest_example.cpp](https://github.com/ros/diagnostics/blob/hydro-devel/self_test/src/selftest_example.cpp).
+The runner executes the callbacks in the registered order. It reports an uncaught `std::exception` as an error in the corresponding diagnostic status. The service response includes the device ID, one [`diagnostic_msgs/msg/DiagnosticStatus`](https://docs.ros.org/en/rolling/p/diagnostic_msgs/msg/DiagnosticStatus.html) per test, and `passed`, which is false if a test reports `ERROR` or a higher level.
 
-### Stability and Status
-
-The documented C++ and ROS API should be considered stable.
-
-### self_test::TestRunner
-
-self_test contains the
-[self_test::TestRunner](http://www.ros.org/doc/api/self_test/html/classself__test_1_1TestRunner.html)
-class that can be used to sequence a set of tests to be run in order to
-test a device. It advertises a self_test service. When the service is
-called, the `self_test::TestRunner` calls the tests that have been
-defined in order, and combines the results into a
-[diagnostic_msgs/msg/DiagnosticStatus](https://docs.ros.org/en/rolling/p/diagnostic_msgs/msg/DiagnosticStatus.html)
-array (see the service definition
-[diagnostic_msgs/srv/SelfTest](https://docs.ros.org/en/rolling/p/diagnostic_msgs/srv/SelfTest.html)).
-A detailed example can be found in
-[self_test/src/selftest_example.cpp](https://github.com/ros/diagnostics/blob/hydro-devel/self_test/src/selftest_example.cpp).
-
-## Nodes
-
-### selftest_rostest
-
-A rostest that runs a self-test and reports success if the self-test
-passed.
-
-#### Parameters
-
-- `~node_to_test` (`string`, default: `""`): Name of the node to run the
-  self-test on.
-- `~max_delay` (`string`, default: `60`): Maximum amount of time to wait
-  for the `self_test` service to show up.
+See the [ROS 2 API reference](https://docs.ros.org/en/rolling/p/self_test/) for details.

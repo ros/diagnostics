@@ -1,105 +1,47 @@
-General information about this repository, including legal information, build instructions and known issues/limitations, are given in [README.md](../README.md) in the repository root.
+General information about this repository, including legal information, build instructions and known issues/limitations, is given in [README.md](../README.md) in the repository root.
+
 # The diagnostic_updater package
 
-This package is used to implement the collection of diagnostics information.
+This package provides C++ and Python utilities for collecting and publishing diagnostics. Common tasks include:
 
-## Overview
-It can for example update the state of sensors or actors of the robot.
-Common tasks include
-* Publish the status of a sensor topic from a device driver
-* Report that a hardware device is closed
-* Send an error if a value is out bounds (e.g. temperature)
+- Publishing the status of a sensor topic from a device driver.
+- Reporting that a hardware device is closed.
+- Reporting an error when a value (such as temperature) is out of bounds.
 
-## Example
-The file [example.cpp](src/example.cpp) contains an example of how to use the diagnostic_updater.
+## Examples
+
+The [C++ example](src/example.cpp) and [Python example](diagnostic_updater/example.py) demonstrate how to register diagnostic tasks, set a hardware ID, and monitor topic frequency and timestamps.
+The C++ example is installed as an executable:
+
+```bash
+ros2 run diagnostic_updater example
+```
+
+See the [ROS 2 API reference](https://docs.ros.org/en/rolling/p/diagnostic_updater/) for the full C++ and Python APIs.
 
 ## C++ and Python API
-The main classes are:
 
 ### DiagnosticStatusWrapper
-This class is used to create a diagnostic message. 
-It simplifies the creation of the message by providing methods to set the level, name, message and values.
-There is also the possibility to merge multiple DiagnosticStatusWrapper into one.
+
+`DiagnosticStatusWrapper` simplifies creating a [`diagnostic_msgs/msg/DiagnosticStatus`](https://docs.ros.org/en/rolling/p/diagnostic_msgs/msg/DiagnosticStatus.html).
+It provides methods to set or merge the diagnostic level and summary message, and add key-value data.
 
 ### Updater
-This class is used to collect the diagnostic messages and to publish them.
 
-### DiagnosedPublisher
-A ROS publisher with included diagnostics. 
-It diagnoses the frequency of the published messages.
+`Updater` manages a list of diagnostic tasks and periodically runs them to collect and publish diagnostic messages on `/diagnostics` as a [`diagnostic_msgs/msg/DiagnosticArray`](https://docs.ros.org/en/rolling/p/diagnostic_msgs/msg/DiagnosticArray.html).
+Use `add()` to register a task and `setHardwareID()` to identify the monitored hardware. The `force_update()` method requests an update outside the regular publication interval.
+
+### DiagnosedPublisher and topic diagnostics
+
+`DiagnosedPublisher` wraps a ROS publisher and monitors the frequency of published messages and the validity of their header timestamps.
+For diagnostics independent of the publishing operation, use `TopicDiagnostic` (frequency and timestamps) or `HeaderlessTopicDiagnostic` (frequency only), and call `tick()` whenever an event occurs.
+
+`FrequencyStatus` checks the measured frequency over a configurable window. It reports `WARN` for a frequency outside the configured, tolerance-adjusted bounds and `ERROR` if no events occurred in the window.
+`TimeStampStatus` checks the delay between the supplied timestamp and the time it is recorded. It reports `WARN` if no valid timestamp data was recorded since the previous diagnostic update, and `ERROR` for timestamps outside the configured delay bounds.
+
+Even when a low publication frequency is expected, an update interval with no messages can therefore produce an empty-window or timestamp warning/error. Choose the diagnostic update period and the frequency window to suit the expected event rate. If the messages do not carry timestamps, use `HeaderlessTopicDiagnostic` or `FrequencyStatus`. Applications that need different timestamp behavior during empty intervals can implement a custom `DiagnosticTask`.
 
 ## Parameters
 
-## Parameters
-
-- **`diagnostic_updater.period`** (double, default: `1.0`)  
-  Sets the publishing period (in seconds) for the diagnostic updater. This overrides the value set in the constructor of `diagnostic_updater`.
-
-- **`diagnostic_updater.use_fqn`** (bool, default: `false`)  
-  If `true`, diagnostics are published using the fully qualified ROS node name (e.g. `/ns/node_name`) instead of `node_name`.  
-
-## Diagnostic Updater API
-
-diagnostic_updater provides a variety of C++ utilities to assist in
-integrating diagnostics with your software. Common updater tasks
-include:
-
-- publishing the status of a sensor data topic on a device driver
-- reporting that a hardware device is closed
-- reporting an error when a value is out of bounds, e.g. temperature It
-  also provides a Python API very similar to the C++ API
-
-### Examples and Tutorials
-
-A working example of a diagnostic_updater can be found in
-[diagnostic_updater/src/example.cpp](http://www.ros.org/doc/api/diagnostic_updater/html/example_8cpp_source.html).
-This example goes through some of the most common uses of an updater.
-
-### API Stability
-
-The documented C++ API is widely used and should be considered stable.
-
-### diagnostic_updater::DiagnosticStatusWrapper
-
-The
-[diagnostic_updater::DiagnosticStatusWrapper](http://www.ros.org/doc/api/diagnostic_updater/html/classdiagnostic__updater_1_1DiagnosticStatusWrapper.html)
-class eases the pain of filling out a
-[diagnostic_msgs/msg/DiagnosticStatus](https://docs.ros.org/en/rolling/p/diagnostic_msgs/msg/DiagnosticStatus.html)
-message. It handles setting the summary, possibly with `printf`-type
-formatting of the message field, and setting of key-value pairs with
-type-conversion and formatting of the values. It also has facilities for
-merging multiple
-[diagnostic_msgs/msg/DiagnosticStatus](https://docs.ros.org/en/rolling/p/diagnostic_msgs/msg/DiagnosticStatus.html)
-messages without losing information in the status message.
-
-### diagnostic_updater::Updater
-
-The
-[diagnostic_updater::Updater](http://www.ros.org/doc/api/diagnostic_updater/html/classdiagnostic__updater_1_1Updater.html)
-class manages a set of diagnostic update functions, and their periodic
-publication.
-
-### diagnostic_updater::DiagnosedPublisher
-
-Monitoring a topic's frequency, a common diagnostics feature, and the
-validity of its timestamps can be done using pre-packaged diagnostic
-update functions. A
-[diagnostic_updater::DiagnosedPublisher](http://www.ros.org/doc/api/diagnostic_updater/html/classdiagnostic__updater_1_1DiagnosedPublisher.html)
-wraps a Publisher and standard diagnostics that relate to it in a single
-class.
-
-Topics with expected frequency lower than 1 Hz are supported. However,
-`DiagnosedPublisher` will report the
-[diagnostic_updater::TimeStampStatus](https://docs.ros.org/en/api/diagnostic_updater/html/classdiagnostic__updater_1_1TimeStampStatus.html)
-task in WARNING state for the periods when no message came. If you want
-to work around this limitation and report the timestamp status as OK in
-the empty periods, you have to manually create a task of type
-[diagnostic_updater::SlowTimeStampStatus](https://docs.ros.org/en/api/diagnostic_updater/html/classdiagnostic__updater_1_1SlowTimeStampStatus.html)
-and use it together with a
-[diagnostic_updater::FrequencyStatus](https://docs.ros.org/en/api/diagnostic_updater/html/classdiagnostic__updater_1_1FrequencyStatus.html)
-task instead of the `DiagnosedPublisher`.
-
-## Tutorials
-
-See
-[diagnostic_updater/src/example.cpp](http://docs.ros.org/api/diagnostic_updater/html/example_8cpp_source.html).
+- **`diagnostic_updater.period`** (double, default `1.0`) - Publication period in seconds. A configured ROS parameter overrides the period supplied to the `Updater` constructor.
+- **`diagnostic_updater.use_fqn`** (bool, default `false`) - Use the fully qualified ROS node name (e.g. `/ns/node_name`) in diagnostic status names instead of the node's short name.
