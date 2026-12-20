@@ -40,7 +40,6 @@
 from diagnostic_msgs.msg import DiagnosticArray
 from diagnostic_msgs.msg import DiagnosticStatus
 import rclpy
-from rclpy.clock import ROSClock
 from rclpy.node import Node
 from rclpy.qos import qos_profile_system_default
 
@@ -135,7 +134,7 @@ class DiagnosticTalker(Node):
                 message='OK')]
 
     def timer_callback(self):
-        self.array.header.stamp = ROSClock().now().to_msg()
+        self.array.header.stamp = self.get_clock().now().to_msg()
         self.pub.publish(self.array)
 
 
