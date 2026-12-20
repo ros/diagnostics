@@ -187,7 +187,7 @@ Use it to exclude diagnostics from the aggregated output.
 ### IgnoreAnalyzer
 
 [`diagnostic_aggregator/IgnoreAnalyzer`](include/diagnostic_aggregator/ignore_analyzer.hpp) ignores the parameters in its namespace and matches no statuses.
-Its differences from `DiscardAnalyzer` matter when configuring a robot variant: statuses that are not matched by another analyzer still appear in `Other`, while statuses consumed by a `DiscardAnalyzer` are discarded.
+Use it to disable an analyzer in a robot variant. Statuses that are unmatched by other analyzers still appear in `Other`.
 
 ## ROS API
 
@@ -206,7 +206,7 @@ Its differences from `DiscardAnalyzer` matter when configuring a robot variant: 
 
 - `pub_rate` (double, default `1.0`) - Aggregated diagnostics publication rate in Hz.
 - `path` (string, default `""`) - Prefix for all aggregated status names.
-- `other_as_errors` (bool, default `false`) - Treat unmatched diagnostic statuses as errors.
+- `other_as_errors` (bool, default `false`) - Report an error on the `Other` group when it contains unmatched statuses.
 - `history_depth` (integer, default `1000`) - Keep-last history depth for the `/diagnostics` subscription.
 - `critical` (bool, default `false`) - Publish immediately when an incoming diagnostic level exceeds the last published top-level level.
 - `publish_values` (bool, default `true`) - Include key-value data in the aggregated `DiagnosticArray`; disabling it reduces message size.
