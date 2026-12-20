@@ -242,6 +242,34 @@ TEST(DiagnosticUpdater, testDiagnosticStatusWrapperMergeSummary) {
     "Bad level, merging levels (WARN,ERROR)";
   EXPECT_STREQ("Old; New", stat.message.c_str()) <<
     "Bad summary, merging levels (WARN,ERROR)";
+
+  stat.summary(diagnostic_msgs::msg::DiagnosticStatus::OK, "");
+  stat.mergeSummary(diagnostic_msgs::msg::DiagnosticStatus::OK, "New");
+  EXPECT_EQ(diagnostic_msgs::msg::DiagnosticStatus::OK, stat.level) <<
+    "Bad level, merging levels (OK,OK) into an empty message";
+  EXPECT_STREQ("New", stat.message.c_str()) <<
+    "Bad summary, merging levels (OK,OK) into an empty message";
+
+  stat.summary(diagnostic_msgs::msg::DiagnosticStatus::WARN, "");
+  stat.mergeSummary(diagnostic_msgs::msg::DiagnosticStatus::ERROR, "New");
+  EXPECT_EQ(diagnostic_msgs::msg::DiagnosticStatus::ERROR, stat.level) <<
+    "Bad level, merging levels (WARN,ERROR) into an empty message";
+  EXPECT_STREQ("New", stat.message.c_str()) <<
+    "Bad summary, merging levels (WARN,ERROR) into an empty message";
+}
+
+TEST(DiagnosticUpdater, testCompositeDiagnosticTaskKeepsOkMessages) {
+  classFunction first;
+  SaveIfCalled second;
+  diagnostic_updater::CompositeDiagnosticTask composite("composite");
+  composite.addTask(&first);
+  composite.addTask(&second);
+
+  diagnostic_updater::DiagnosticStatusWrapper stat;
+  composite.run(stat);
+
+  EXPECT_EQ(diagnostic_msgs::msg::DiagnosticStatus::OK, stat.level);
+  EXPECT_STREQ("Test is running; Have been called!", stat.message.c_str());
 }
 
 TEST(DiagnosticUpdater, testFrequencyStatus) {
