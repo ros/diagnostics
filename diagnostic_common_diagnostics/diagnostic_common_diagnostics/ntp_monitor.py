@@ -120,6 +120,9 @@ class NTPMonitor(Node):
             kv.value = value
             stat_values.append(kv)
 
+        # The status is reused, so drop the values of the previous check.
+        st.values = []
+
         ntp_client = ntplib.NTPClient()
         response = None
         try:
@@ -127,7 +130,8 @@ class NTPMonitor(Node):
                 self.ntp_hostname,
                 port=self.ntp_port,
                 version=3)
-        except ntplib.NTPException as e:
+        except (ntplib.NTPException, OSError) as e:
+            # ntplib doesn't wrap socket errors, e.g. a failed DNS lookup.
             self.get_logger().error(f'NTP Error: {e}')
             st.level = DIAG.DiagnosticStatus.ERROR
             st.message = f'NTP Error: {e}'
