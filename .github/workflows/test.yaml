@@ -17,27 +17,19 @@ jobs:
       - name: Set ROS distro from branch name
         id: set-distro
         run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            echo "This is a PR. Getting branch name from base ref."
-            branch_name="${{ github.event.pull_request.base.ref }}"
-          else
-            echo "This is a push. Getting branch name from head ref."
-            branch_name="${GITHUB_REF}"
-          fi
+          branch_name="${GITHUB_BASE_REF:-$GITHUB_REF_NAME}"
           echo "> Branch name is: ${branch_name}"
 
-          if [[ "${branch_name}" == *"ros2-humble"* ]]; then
+          if [[ "${branch_name}" == "ros2-humble" ]]; then
             distro="humble"
-          elif [[ "${branch_name}" == *"ros2-jazzy"* ]]; then
+          elif [[ "${branch_name}" == "ros2-jazzy" ]]; then
             distro="jazzy"
-          elif [[ "${branch_name}" == *"ros2-kilted"* ]]; then
-            distro="kilted"
-          elif [[ "${branch_name}" == *"ros2-lyrical"* ]]; then
+          elif [[ "${branch_name}" == "ros2-lyrical" ]]; then
             distro="lyrical"
-          elif [[ "${branch_name}" == *"ros2"* ]]; then
+          elif [[ "${branch_name}" == "ros2" ]]; then
             distro="rolling"
           else
-            echo "! Unknown branch for determining ROS distro: ${GITHUB_REF##*/}"
+            echo "! Unknown branch for determining ROS distro: ${branch_name}"
             exit 1
           fi
           echo "> Determined ROS distro to be: ${distro}!"
@@ -50,7 +42,7 @@ jobs:
       matrix:
         include:
           - distro: ${{ needs.ros_distro_from_branch_name.outputs.distro }}
-            os: ${{ needs.ros_distro_from_branch_name.outputs.distro == 'humble' && '22.04' || (needs.ros_distro_from_branch_name.outputs.distro == 'kilted' || needs.ros_distro_from_branch_name.outputs.distro == 'jazzy') && '24.04' || '26.04' }}
+            os: ${{ needs.ros_distro_from_branch_name.outputs.distro == 'humble' && '22.04' || needs.ros_distro_from_branch_name.outputs.distro == 'jazzy' && '24.04' || '26.04' }}
     runs-on: ubuntu-latest
     container: ubuntu:${{ matrix.os }}
     steps:
@@ -137,9 +129,12 @@ jobs:
           run-install: false
 
       - name: Generate Pixi manifest from package.xml
+        env:
+          ROS_DISTRO: ${{ matrix.distro }}
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           Push-Location ${{ env.repo_path }}
-          pixi exec --spec pixi-ros==0.7.0 pixi-ros init --distro ${{ matrix.distro }} --platform linux-64 --platform win-64
+          pixi exec --spec pixi-ros==0.7.0 pixi-ros init --distro $env:ROS_DISTRO --platform linux-64 --platform win-64
           Pop-Location
 
           $generatedManifest = Join-Path "${{ env.repo_path }}" "pixi.toml"
@@ -147,7 +142,20 @@ jobs:
           $activationIndex = $content.IndexOf("[activation]")
           if ($activationIndex -ge 0) {
             $content = $content[0..($activationIndex - 1)]
-            $content | Set-Content $generatedManifest
+          }
+          if ($env:ROS_DISTRO -ne 'rolling') {
+            # The official archive provides the ROS packages for stable distros.
+            $content = $content | Where-Object { $_ -notmatch '^ros-[a-z0-9]+-\S+\s*=' -and $_ -notmatch '^ros2-\S+\s*=' }
+          }
+          $content | Set-Content $generatedManifest
+
+          # Match the Python and NumPy ABIs used to build the release archives below.
+          switch ($env:ROS_DISTRO) {
+            'humble' { pixi add --manifest-path $generatedManifest --no-install 'python==3.10.*' 'numpy<2' }
+            { $_ -in 'jazzy', 'lyrical' } { pixi add --manifest-path $generatedManifest --no-install 'python==3.12.*' }
+          }
+          if ($env:ROS_DISTRO -ne 'rolling') {
+            pixi add --manifest-path $generatedManifest --no-install console_bridge tinyxml2
           }
           pixi add --manifest-path $generatedManifest --no-install rosinstall_generator
           pixi add --manifest-path $generatedManifest --no-install --pypi vcstool
@@ -174,22 +182,36 @@ jobs:
           name: pixi.lock
           path: pixi.lock
 
+      - name: Download ROS underlay
+        shell: pwsh
+        env:
+          ROS_DISTRO: ${{ matrix.distro }}
+        run: |
+          $asset = switch ($env:ROS_DISTRO) {
+            'humble' { 'release-humble-20260220/ros2-humble-20260220-windows-release-amd64.zip' }
+            'jazzy' { 'release-jazzy-20260128/ros2-jazzy-20260128-windows-release-amd64.zip' }
+            'lyrical' { 'release-lyrical-20260807/ros2-lyrical-2026-08-07-windows-AMD64.zip' }
+            'rolling' { 'release-rolling-nightlies/ros2-rolling-nightly-windows-amd64.zip' }
+            default { throw "No Windows archive for ROS $env:ROS_DISTRO" }
+          }
+          $archive = Join-Path $env:RUNNER_TEMP 'ros2-windows.zip'
+          $underlay = Join-Path $env:ros_underlay_path "ros2_$env:ROS_DISTRO"
+          Invoke-WebRequest -Uri "https://github.com/ros2/ros2/releases/download/$asset" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $underlay
+          Remove-Item $archive
+
       - name: Install ROS
-        # Download and extract ROS 2 package
-        # https://docs.ros.org/en/rolling/Installation/Windows-Install-Binary.html
         shell: cmd
         run: |
           call pixi shell-hook -s cmd > pixi_env.bat
           call pixi_env.bat
           if errorlevel 1 exit /b 1
 
-          if not exist "${{ env.ros_underlay_path }}" mkdir "${{ env.ros_underlay_path }}"
-          cd /d "${{ env.ros_underlay_path }}"
-          powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; Invoke-WebRequest -Uri 'https://github.com/ros2/ros2/releases/download/release-rolling-nightlies/ros2-rolling-nightly-windows-amd64.zip' -OutFile 'ros2-package-windows-AMD64.zip'; Expand-Archive -Path 'ros2-package-windows-AMD64.zip' -DestinationPath 'ros2_${{ matrix.distro }}'; Remove-Item 'ros2-package-windows-AMD64.zip'"
-          if errorlevel 1 exit /b 1
-          cd /d "ros2_${{ matrix.distro }}\ros2-windows"
-          python preinstall_setup_windows.py
-          if errorlevel 1 exit /b 1
+          cd /d "${{ env.ros_underlay_path }}\ros2_${{ matrix.distro }}\ros2-windows" || exit /b 1
+          if exist preinstall_setup_windows.py (
+            python preinstall_setup_windows.py
+            if errorlevel 1 exit /b 1
+          )
 
       - name: Get package list
         id: package_list_action
@@ -226,7 +248,13 @@ jobs:
 
           rem Use rosinstall_generator to get dependencies not already installed
           set "underlay_ws_pkgs="
-          for /f "delims=" %%p in ('ros2 pkg list') do set "underlay_ws_pkgs=!underlay_ws_pkgs! %%p"
+          rem Read the installed package index directly so this does not depend on ROS CLI imports.
+          set "package_index=${{ env.ros_underlay_path }}\ros2_${{ matrix.distro }}\ros2-windows\share\ament_index\resource_index\packages"
+          for /f "delims=" %%p in ('dir /b /a-d "!package_index!"') do set "underlay_ws_pkgs=!underlay_ws_pkgs! %%p"
+          if not defined underlay_ws_pkgs (
+            echo ##[error] No ROS packages found in !package_index!
+            exit /b 1
+          )
           echo underlay_ws_pkgs = !underlay_ws_pkgs!
           rosinstall_generator --rosdistro ${{ matrix.distro }} --deps --deps-only --format repos --exclude !underlay_ws_pkgs! ${{ env.skip_dependencies }} --from-path ${{ env.upstream_workspace }} ${{ env.repo_path }} > deps.repos
           if errorlevel 1 exit /b 1
