@@ -1,12 +1,12 @@
-[![ROS2 Rolling](https://img.shields.io/ros/v/rolling/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#rolling) [![ROS2 Lyrical](https://img.shields.io/ros/v/lyrical/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#lyrical) [![ROS2 Kilted](https://img.shields.io/ros/v/kilted/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#kilted) [![ROS2 Jazzy](https://img.shields.io/ros/v/jazzy/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#jazzy) [![ROS2 Humble](https://img.shields.io/ros/v/humble/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#humble)
+[![ROS2 Rolling](https://img.shields.io/ros/v/rolling/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#rolling) [![ROS2 Lyrical](https://img.shields.io/ros/v/lyrical/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#lyrical) [![ROS2 Jazzy](https://img.shields.io/ros/v/jazzy/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#jazzy) [![ROS2 Humble](https://img.shields.io/ros/v/humble/diagnostics.svg?style=flat-square)](https://index.ros.org/r/diagnostics/#humble)
 [![Test diagnostics](https://img.shields.io/github/actions/workflow/status/ros/diagnostics/test.yaml?label=test&style=flat-square)](https://github.com/ros/diagnostics/actions/workflows/test.yaml) [![Lint diagnostics](https://img.shields.io/github/actions/workflow/status/ros/diagnostics/lint.yaml?label=lint&style=flat-square)](https://github.com/ros/diagnostics/actions/workflows/lint.yaml)
 
 __Build farm jobs:__
 
-|  | Rolling | Lyrical | Kilted | Jazzy | Humble |
-| --- | - | - | - | - | - |
-| `dev` | [![](https://build.ros2.org/job/Rdev__diagnostics__ubuntu_resolute_amd64/badge/icon)](https://build.ros2.org/job/Rdev__diagnostics__ubuntu_resolute_amd64/) | [![](https://build.ros2.org/job/Ldev__diagnostics__ubuntu_resolute_amd64/badge/icon)](https://build.ros2.org/job/Ldev__diagnostics__ubuntu_resolute_amd64/) | [![](https://build.ros2.org/job/Kdev__diagnostics__ubuntu_noble_amd64/badge/icon)](https://build.ros2.org/job/Kdev__diagnostics__ubuntu_noble_amd64/) | [![](https://build.ros2.org/job/Jdev__diagnostics__ubuntu_noble_amd64/badge/icon)](https://build.ros2.org/job/Jdev__diagnostics__ubuntu_noble_amd64/) | [![](https://build.ros2.org/job/Hdev__diagnostics__ubuntu_jammy_amd64/badge/icon)](https://build.ros2.org/job/Hdev__diagnostics__ubuntu_jammy_amd64/) |
-| `bin` | [![](https://build.ros2.org/job/Rbin_uR64__diagnostics__ubuntu_resolute_amd64__binary/badge/icon)](https://build.ros2.org/job/Rbin_uR64__diagnostics__ubuntu_resolute_amd64__binary/) | [![](https://build.ros2.org/job/Lbin_uR64__diagnostics__ubuntu_resolute_amd64__binary/badge/icon)](https://build.ros2.org/job/Lbin_uR64__diagnostics__ubuntu_resolute_amd64__binary/) | [![](https://build.ros2.org/job/Kbin_uN64__diagnostics__ubuntu_noble_amd64__binary/badge/icon)](https://build.ros2.org/job/Kbin_uN64__diagnostics__ubuntu_noble_amd64__binary/) | [![](https://build.ros2.org/job/Jbin_uN64__diagnostics__ubuntu_noble_amd64__binary/badge/icon)](https://build.ros2.org/job/Jbin_uN64__diagnostics__ubuntu_noble_amd64__binary/) | [![](https://build.ros2.org/job/Hbin_uJ64__diagnostics__ubuntu_jammy_amd64__binary/badge/icon)](https://build.ros2.org/job/Hbin_uJ64__diagnostics__ubuntu_jammy_amd64__binary/) |
+|  | Rolling | Lyrical | Jazzy | Humble |
+| --- | - | - | - | - |
+| `dev` | [![](https://build.ros2.org/job/Rdev__diagnostics__ubuntu_resolute_amd64/badge/icon)](https://build.ros2.org/job/Rdev__diagnostics__ubuntu_resolute_amd64/) | [![](https://build.ros2.org/job/Ldev__diagnostics__ubuntu_resolute_amd64/badge/icon)](https://build.ros2.org/job/Ldev__diagnostics__ubuntu_resolute_amd64/) | [![](https://build.ros2.org/job/Jdev__diagnostics__ubuntu_noble_amd64/badge/icon)](https://build.ros2.org/job/Jdev__diagnostics__ubuntu_noble_amd64/) | [![](https://build.ros2.org/job/Hdev__diagnostics__ubuntu_jammy_amd64/badge/icon)](https://build.ros2.org/job/Hdev__diagnostics__ubuntu_jammy_amd64/) |
+| `bin` | [![](https://build.ros2.org/job/Rbin_uR64__diagnostics__ubuntu_resolute_amd64__binary/badge/icon)](https://build.ros2.org/job/Rbin_uR64__diagnostics__ubuntu_resolute_amd64__binary/) | [![](https://build.ros2.org/job/Lbin_uR64__diagnostics__ubuntu_resolute_amd64__binary/badge/icon)](https://build.ros2.org/job/Lbin_uR64__diagnostics__ubuntu_resolute_amd64__binary/) | [![](https://build.ros2.org/job/Jbin_uN64__diagnostics__ubuntu_noble_amd64__binary/badge/icon)](https://build.ros2.org/job/Jbin_uN64__diagnostics__ubuntu_noble_amd64__binary/) | [![](https://build.ros2.org/job/Hbin_uJ64__diagnostics__ubuntu_jammy_amd64__binary/badge/icon)](https://build.ros2.org/job/Hbin_uJ64__diagnostics__ubuntu_jammy_amd64__binary/) |
 
 # Overview
 
@@ -78,7 +78,6 @@ From there, the changes are backported to the other branches.
 - __Lyrical Luth__ by the [`ros2-lyrical` branch](https://github.com/ros/diagnostics/tree/ros2-lyrical)
 - __Humble Hawksbill__ by the [`ros2-humble` branch](https://github.com/ros/diagnostics/tree/ros2-humble)
 - __Jazzy Jalisco__ by the [`ros2-jazzy` branch](https://github.com/ros/diagnostics/tree/ros2-jazzy)
-- __Kilted Kaiju__ by the [`ros2-kilted` branch](https://github.com/ros/diagnostics/tree/ros2-kilted)
 
 ## Versioning and Releases
 
@@ -86,7 +85,7 @@ From there, the changes are backported to the other branches.
 - (0.__Y__.0) The minor version number is used to differentiate between different ROS distributions:
   - x.__0__.z: Humble Hawksbill
   - x.__2__.z: Jazzy Jalisco
-  - x.__3__.z: Kilted Kaiju
+  - x.__3__.z: Kilted Kaiju (historical)
   - x.__4__.z: Lyrical Luth
   - x.__5__.z: Rolling Ridley
   - (Future releases will receive x.__5__.z and rolling will then be x.__6__.z)
