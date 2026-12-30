@@ -88,7 +88,6 @@ class TestHDMonitor(unittest.TestCase):
 
     def test_topic_published(self):
         """Test if the hd_monitor node is publishing diagnostics."""
-        min_level = 100
         with WaitForTopics([('/diagnostics', DiagnosticArray)], timeout=5):
             print('Topic found')
 
@@ -100,7 +99,7 @@ class TestHDMonitor(unittest.TestCase):
 
         while len(self.received_messages) < 10:
             rclpy.spin_once(test_node, timeout_sec=1)
-            min_level = min(min_level, self._get_min_level())
+            min_level = self._get_min_level()
             if min_level == 0:
                 break
 

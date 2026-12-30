@@ -13,18 +13,18 @@ __Build farm jobs:__
 The diagnostics system collects information about hardware drivers and robot hardware to make them available to users and operators.
 The diagnostics system contains tools to collect and analyze this data.
 
-The diagnostics system is built around the `/diagnostics` topic. The topic is used for `diagnostic_msgs/DiagnosticArray` messages.
+The diagnostics system is built around the `/diagnostics` topic. The topic is used for `diagnostic_msgs/msg/DiagnosticArray` messages.
 It contains information about the device names, status, and values.
 
 It contains the following packages:
 
 - [`diagnostic_aggregator`](/diagnostic_aggregator/): Aggregates diagnostic messages from different sources into a single message.
-- `diagnostic_analysis`: *Not ported to ROS2 yet* __#contributions-welcome__
 - [`diagnostic_common_diagnostics`](/diagnostic_common_diagnostics/): Predefined nodes for monitoring your system.
 - [`diagnostic_updater`](/diagnostic_updater/): Base classes to publishing custom diagnostic messages for Python and C++.
 - [`diagnostic_remote_logging`](/diagnostic_remote_logging/): Utilities for forwarding diagnostics to remote systems, e.g. influxdb.
-- [`diagnostic_topic_monitor`](/diagnostic_topic_monitor/): __coming soon ([#633](https://github.com/ros/diagnostics/pull/633))__ Components for monitoring topic health and publishing diagnostics.
 - [`self_test`](/self_test/): Tools to perform self tests on nodes.
+
+The historical [`diagnostic_analysis`](diagnostic_analysis/README.md) package has not been ported to ROS 2. Aggregator tests are included in `diagnostic_aggregator` (see [`test_diagnostic_aggregator`](test_diagnostic_aggregator/README.md) for the former ROS 1 package). The proposed `diagnostic_topic_monitor` is tracked in [#633](https://github.com/ros/diagnostics/pull/633).
 
 ## Quick start
 

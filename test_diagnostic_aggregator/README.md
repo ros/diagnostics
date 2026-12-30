@@ -1,20 +1,10 @@
-## Overview
+# test_diagnostic_aggregator (ROS 1 only)
 
-The `test_diagnostic_aggregator` package is used for testing and
-development of the
-[diagnostic_aggregator](https://index.ros.org/p/diagnostic_aggregator).
-It has no public API and no usable nodes or libraries.
+The separate `test_diagnostic_aggregator` package exists on the [ROS 1 branch](https://github.com/ros/diagnostics/tree/noetic-devel/test_diagnostic_aggregator). The ROS 2 aggregator tests are part of the [`diagnostic_aggregator` package](../diagnostic_aggregator/README.md#testing-and-troubleshooting), in its [test directory](../diagnostic_aggregator/test/).
 
-## Tutorials
+To run the ROS 2 tests from a built source workspace:
 
-This package has no tutorials. See
-[Diagnostic Aggregator Tutorials](https://index.ros.org/p/diagnostic_aggregator)
-for tutorials on the
-[diagnostic_aggregator](https://index.ros.org/p/diagnostic_aggregator).
-
-## Troubleshooting
-
-The `test_diagnostic_aggregator` package has no troubleshooting tips.
-See
-[Diagnostic Aggregator (Troubleshooting)](https://index.ros.org/p/diagnostic_aggregator)
-for more information.
+```bash
+colcon test --packages-select diagnostic_aggregator
+colcon test-result --verbose
+```
