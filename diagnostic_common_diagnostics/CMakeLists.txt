@@ -33,6 +33,11 @@ if(BUILD_TESTING)
         TIMEOUT 10)
 
     ament_add_pytest_test(
+        test_hd_monitor
+        test/systemtest/test_hd_monitor.py
+        TIMEOUT 10)
+
+    ament_add_pytest_test(
         test_ntp_monitor
         test/systemtest/test_ntp_monitor.py
         TIMEOUT 30)
