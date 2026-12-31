@@ -46,6 +46,11 @@ if(BUILD_TESTING)
         test/systemtest/test_hd_monitor_launchtest.py
         TARGET hd_monitor_launchtest
         TIMEOUT 20)
+
+    ament_add_pytest_test(
+        test_sensors_units
+        test/systemtest/test_sensors_units.py
+        TIMEOUT 10)
 endif()
 
 ament_package()
