@@ -79,7 +79,11 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_pytest REQUIRED)
+  find_package(ament_cmake_ros REQUIRED)
   find_package(launch_testing_ament_cmake REQUIRED)
+
+  # Run each test in its own ROS domain, other tests on this machine use the same topics
+  set(ISOLATED_TEST_RUNNER "${ament_cmake_ros_DIR}/run_test_isolated.py")
 
   file(TO_CMAKE_PATH "${CMAKE_INSTALL_PREFIX}/lib/${PROJECT_NAME}/aggregator_node" AGGREGATOR_NODE)
   file(TO_CMAKE_PATH "${CMAKE_INSTALL_PREFIX}/lib/${PROJECT_NAME}/add_analyzer" ADD_ANALYZER)
@@ -104,6 +108,7 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_BINARY_DIR}/test_create_${test_name}.launch.py"
       TARGET "test_create_${test_name}"
       TIMEOUT 30
+      RUNNER "${ISOLATED_TEST_RUNNER}"
       ENV
     )
   endforeach()
@@ -127,6 +132,7 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_BINARY_DIR}/test_output_${test_name}.launch.py"
       TARGET "test_output_${test_name}"
       TIMEOUT 30
+      RUNNER "${ISOLATED_TEST_RUNNER}"
       ENV
     )
   endforeach()
@@ -151,6 +157,7 @@ if(BUILD_TESTING)
       "${CMAKE_CURRENT_BINARY_DIR}/test_add_${test_name}.launch.py"
       TARGET "test_add_${test_name}"
       TIMEOUT 30
+      RUNNER "${ISOLATED_TEST_RUNNER}"
       ENV
     )
   endforeach()
@@ -158,14 +165,15 @@ if(BUILD_TESTING)
   add_launch_test(
     test/test_critical_pub.py
     TIMEOUT 30
+    RUNNER "${ISOLATED_TEST_RUNNER}"
   )
 
-  ament_add_pytest_test(test_discard_behavior
+  ament_add_ros_isolated_pytest_test(test_discard_behavior
     "${CMAKE_CURRENT_SOURCE_DIR}/test/test_discard_behavior.py"
     TIMEOUT 60
   )
 
-  ament_add_pytest_test(test_publish_values
+  ament_add_ros_isolated_pytest_test(test_publish_values
     "${CMAKE_CURRENT_SOURCE_DIR}/test/test_publish_values.py"
     TIMEOUT 60
   )
