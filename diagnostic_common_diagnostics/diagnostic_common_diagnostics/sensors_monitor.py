@@ -171,11 +171,20 @@ def parse_sensors_output(node: Node, output):
                 s = parse_sensor_line(line)
             except Exception as exc:
                 node.get_logger().warning(
-                    'Unable to parse line "%s", due to %s', line, exc
+                    f'Unable to parse line "{line.strip()}", due to {exc}'
                 )
             if s is not None:
                 sensorList.append(s)
     return sensorList
+
+
+def _is_above(value, limit):
+    # Chips don't have to report every limit, a missing one is None.
+    return limit is not None and value > limit
+
+
+def _is_below(value, limit):
+    return limit is not None and value < limit
 
 
 def get_sensors():
@@ -207,20 +216,20 @@ class SensorsMonitor(object):
             stat.summary(DiagnosticStatus.OK, 'OK')
             for sensor in parse_sensors_output(self.node, get_sensors()):
                 if sensor.getType() == 'Temperature':
-                    if sensor.getInput() > sensor.getCrit():
+                    if _is_above(sensor.getInput(), sensor.getCrit()):
                         stat.mergeSummary(
                             DiagnosticStatus.ERROR, 'Critical Temperature'
                         )
-                    elif sensor.getInput() > sensor.getHigh():
+                    elif _is_above(sensor.getInput(), sensor.getHigh()):
                         stat.mergeSummary(DiagnosticStatus.WARN, 'High Temperature')
                     stat.add(
                         ' '.join([sensor.getName(), sensor.getType()]),
                         str(sensor.getInput()),
                     )
                 elif sensor.getType() == 'Voltage':
-                    if sensor.getInput() < sensor.getMin():
+                    if _is_below(sensor.getInput(), sensor.getMin()):
                         stat.mergeSummary(DiagnosticStatus.ERROR, 'Low Voltage')
-                    elif sensor.getInput() > sensor.getMax():
+                    elif _is_above(sensor.getInput(), sensor.getMax()):
                         stat.mergeSummary(DiagnosticStatus.ERROR, 'High Voltage')
                     stat.add(
                         ' '.join([sensor.getName(), sensor.getType()]),
@@ -228,7 +237,7 @@ class SensorsMonitor(object):
                     )
                 elif sensor.getType() == 'Speed':
                     if not self.ignore_fans:
-                        if sensor.getInput() < sensor.getMin():
+                        if _is_below(sensor.getInput(), sensor.getMin()):
                             stat.mergeSummary(DiagnosticStatus.ERROR, 'No Fan Speed')
                     stat.add(
                         ' '.join([sensor.getName(), sensor.getType()]),

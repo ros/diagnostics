@@ -42,6 +42,11 @@ if(BUILD_TESTING)
         test/systemtest/test_ntp_monitor.py
         TIMEOUT 30)
 
+    ament_add_pytest_test(
+        test_sensors_monitor
+        test/systemtest/test_sensors_monitor.py
+        TIMEOUT 10)
+
     add_launch_test(
         test/systemtest/test_ntp_monitor_launchtest.py
         TARGET ntp_monitor_launchtest
