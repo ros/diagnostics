@@ -70,6 +70,26 @@ TEST(EscapeSpaceTests, HandlesSpaces)
   EXPECT_EQ(escapeSpace("multiple spaces here"), "multiple\\ spaces\\ here");
 }
 
+// Regression: line-protocol special characters in diagnostic text must be
+// escaped so that they cannot corrupt the points written to the database.
+TEST(EscapeTests, MeasurementEscapesCommasAndSpaces)
+{
+  EXPECT_EQ(escapeMeasurement("node,x=1 y"), "node\\,x=1\\ y");
+  EXPECT_EQ(escapeMeasurement("first\nsecond,x=1"), "firstsecond\\,x=1");
+}
+
+TEST(EscapeTests, TagEscapesCommasEqualsAndSpaces)
+{
+  EXPECT_EQ(escapeTag("a,b=c d"), "a\\,b\\=c\\ d");
+  EXPECT_EQ(escapeTag("line1\nline2"), "line1line2");
+}
+
+TEST(EscapeTests, StringFieldValueEscapesQuotesAndBackslashes)
+{
+  EXPECT_EQ(escapeStringFieldValue("say \"hi\", ok\\no"), "say \\\"hi\\\", ok\\\\no");
+  EXPECT_EQ(escapeStringFieldValue("line1\nline2"), "line1line2");
+}
+
 // Test is_number
 TEST(IsNumberTests, ValidatesNumbers)
 {
@@ -79,6 +99,16 @@ TEST(IsNumberTests, ValidatesNumbers)
   EXPECT_FALSE(is_number("123abc"));
   EXPECT_FALSE(is_number("abc123"));
   EXPECT_FALSE(is_number(""));
+}
+
+// Regression: depending on the standard library, "nan" and "inf" either fail
+// to parse as doubles or parse as non-finite values; either way they are not
+// valid line-protocol float literals and must be written as quoted strings.
+TEST(IsNumberTests, RejectsNonFinite)
+{
+  EXPECT_FALSE(is_number("nan"));
+  EXPECT_FALSE(is_number("inf"));
+  EXPECT_FALSE(is_number("-inf"));
 }
 
 // Test formatValues
@@ -188,4 +218,45 @@ TEST(TopLevelStatusTests, HandlesTopLevelStatus)
 
   std::string expected = "toplevel_state level=1 1672531200123456789\n";
   EXPECT_EQ(output, expected);
+}
+
+// Regression: a message containing a quote and a newline must stay inside
+// one point instead of splitting the line.
+TEST(StatusToInfluxLineProtocolTests, MessageWithQuoteAndNewlineStaysOnOneLine)
+{
+  diagnostic_msgs::msg::DiagnosticStatus status;
+  status.name = "sensor_node: Temperature";
+  status.message = "ok\",a=\"b\"\nsecond,t=1 f=1";
+
+  std::string output;
+  statusToInfluxLineProtocol(output, status, "1672531200123456789");
+
+  // Exactly one line: the only newline is the trailing one.
+  EXPECT_EQ(output.back(), '\n');
+  EXPECT_EQ(output.find('\n'), output.size() - 1);
+  EXPECT_EQ(
+    output,
+    "sensor_node,name=Temperature level=0,message=\"ok\\\",a=\\\"b\\\""
+    "second,t=1 f=1\" 1672531200123456789\n");
+}
+
+// Regression: ordinary punctuation in diagnostic text must
+// not make the line invalid — commas/equals in identifying strings are
+// escaped, and non-finite numeric-looking values are written as strings.
+TEST(StatusToInfluxLineProtocolTests, BenignSpecialCharactersStayValid)
+{
+  diagnostic_msgs::msg::DiagnosticStatus status;
+  status.name = "/ns/node";
+  status.hardware_id = "device,rev=2";
+  status.message = "Voltage: 11.1V";
+  status.values.push_back(createKeyValue("v,key", "NaN"));
+
+  std::string output;
+  statusToInfluxLineProtocol(output, status, "1672531200123456789");
+
+  EXPECT_EQ(output.find('\n'), output.size() - 1);
+  EXPECT_EQ(
+    output,
+    "node,ns=ns,hardware_id=device\\,rev\\=2 level=0,message=\"Voltage: 11.1V\","
+    "v\\,key=\"NaN\" 1672531200123456789\n");
 }
