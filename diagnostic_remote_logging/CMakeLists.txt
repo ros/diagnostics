@@ -38,7 +38,7 @@ target_link_libraries(influx_component PUBLIC
     CURL::libcurl
 )
 
-ament_export_dependencies(influx_component ${dependencies})
+ament_export_dependencies(${dependencies})
 
 target_compile_features(influx_component PUBLIC c_std_99 cxx_std_17)
 
