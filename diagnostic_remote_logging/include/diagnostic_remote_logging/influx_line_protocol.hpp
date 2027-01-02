@@ -127,6 +127,11 @@ std::tuple<std::string, std::string, std::string> splitName(const std::string & 
   ns_node = ns_node.substr(1);
   size_t last_slash = ns_node.rfind('/');
 
+  // Handle a node in the root namespace, e.g. "/node"
+  if (last_slash == std::string::npos) {
+    return {"", ns_node, name};
+  }
+
   std::string ns = ns_node.substr(0, last_slash);
   std::string node = ns_node.substr(last_slash + 1);
 

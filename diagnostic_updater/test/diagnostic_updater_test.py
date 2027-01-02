@@ -46,6 +46,25 @@ class TestClass:
         return stat
 
 
+class TestFullyQualifiedName(unittest.TestCase):
+
+    def nodeNameInStatus(self, namespace):
+        context = rclpy.Context()
+        rclpy.init(context=context)
+        self.addCleanup(context.shutdown)
+        node = rclpy.create_node(
+            'test_node', namespace=namespace, context=context,
+            parameter_overrides=[rclpy.Parameter('diagnostic_updater.use_fqn', value=True)])
+        self.addCleanup(node.destroy_node)
+        return Updater(node).node_name
+
+    def testRootNamespace(self):
+        self.assertEqual('/test_node', self.nodeNameInStatus('/'))
+
+    def testNamespace(self):
+        self.assertEqual('/ns1/ns2/test_node', self.nodeNameInStatus('/ns1/ns2'))
+
+
 class TestDiagnosticStatusWrapper(unittest.TestCase):
 
     def testDiagnosticUpdater(self):
