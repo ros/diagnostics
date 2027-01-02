@@ -105,15 +105,26 @@ class HDMonitor(Node):
 
         see the class documentation for declared parameters.
         """
+        path = self._path
+        free_percent_low = self._free_percent_low
+        free_percent_crit = self._free_percent_crit
+
         for param in params:
             if param.name == 'path':
-                self._path = str(
-                    Path(param.value).expanduser().resolve(strict=True)
-                )
+                try:
+                    path = str(Path(param.value).expanduser().resolve(strict=True))
+                except (OSError, RuntimeError) as exc:
+                    # An exception that leaves this callback stops the node.
+                    return SetParametersResult(
+                        successful=False, reason=f'Invalid path: {exc}')
             elif param.name == 'free_percent_low':
-                self._free_percent_low = param.value
+                free_percent_low = param.value
             elif param.name == 'free_percent_crit':
-                self._free_percent_crit = param.value
+                free_percent_crit = param.value
+
+        self._path = path
+        self._free_percent_low = free_percent_low
+        self._free_percent_crit = free_percent_crit
 
         return SetParametersResult(successful=True)
 
@@ -125,7 +136,20 @@ class HDMonitor(Node):
         """
         diag.level = DiagnosticStatus.OK
 
-        total, _, free = disk_usage(self._path)
+        try:
+            total, _, free = disk_usage(self._path)
+        except OSError as exc:
+            # The path can disappear while the node runs, e.g. with a removed drive.
+            diag.level = DiagnosticStatus.ERROR
+            diag.message = f'Unable to read disk usage: {exc.strerror}'
+            diag.values.extend(
+                [
+                    KeyValue(key='Name', value=self._path),
+                    KeyValue(key='Status', value=DICT_STATUS[diag.level]),
+                ]
+            )
+            return diag
+
         percent = free / total * 100.0
 
         if percent > self._free_percent_low:
