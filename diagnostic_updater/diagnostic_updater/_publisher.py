@@ -54,7 +54,7 @@ class HeaderlessTopicDiagnostic(CompositeDiagnosticTask):
     that cannot therefore be checked using a TimeStampStatus.
     """
 
-    def __init__(self, name, diag, freq):
+    def __init__(self, name, diag, freq, clock=None):
         """
         Construct a HeaderlessTopicDiagnostic.
 
@@ -63,10 +63,12 @@ class HeaderlessTopicDiagnostic(CompositeDiagnosticTask):
         should add itself to.
         @param freq The parameters for the FrequencyStatus class that will be
         computing statistics.
+        @param clock Clock instance used to compute statistics. If not provided,
+        the system time is used.
         """
         CompositeDiagnosticTask.__init__(self, name + ' topic status')
         self.diag = diag
-        self.freq = FrequencyStatus(freq)
+        self.freq = FrequencyStatus(freq, clock=clock)
         self.addTask(self.freq)
         self.diag.add(self)
 
@@ -86,7 +88,7 @@ class TopicDiagnostic(HeaderlessTopicDiagnostic):
     a FrequencyStatus and TimeStampStatus.
     """
 
-    def __init__(self, name, diag, freq, stamp):
+    def __init__(self, name, diag, freq, stamp, clock=None):
         """
         Construct a TopicDiagnostic.
 
@@ -97,9 +99,11 @@ class TopicDiagnostic(HeaderlessTopicDiagnostic):
         computing statistics.
         @param stamp The parameters for the TimeStampStatus class that will be
         computing statistics.
+        @param clock Clock instance used to compute statistics. If not provided,
+        the system time is used.
         """
-        HeaderlessTopicDiagnostic.__init__(self, name, diag, freq)
-        self.stamp = TimeStampStatus(stamp)
+        HeaderlessTopicDiagnostic.__init__(self, name, diag, freq, clock=clock)
+        self.stamp = TimeStampStatus(stamp, clock=clock)
         self.addTask(self.stamp)
 
     def tick(self, stamp):
@@ -121,7 +125,7 @@ class DiagnosedPublisher(TopicDiagnostic):
     the TopicDiagnostic to be combined for added convenience.
     """
 
-    def __init__(self, pub, diag, freq, stamp):
+    def __init__(self, pub, diag, freq, stamp, clock=None):
         """
         Construct a DiagnosedPublisher.
 
@@ -132,8 +136,11 @@ class DiagnosedPublisher(TopicDiagnostic):
         computing statistics.
         @param stamp The parameters for the TimeStampStatus class that will be
         computing statistics.
+        @param clock Clock instance used to compute statistics. If not provided,
+        the system time is used.
         """
-        TopicDiagnostic.__init__(self, pub.topic_name, diag, freq, stamp)
+        TopicDiagnostic.__init__(
+            self, pub.topic_name, diag, freq, stamp, clock=clock)
         self.publisher = pub
 
     def publish(self, message):

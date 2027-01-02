@@ -81,10 +81,18 @@ class FrequencyStatus(DiagnosticTask):
     been no events in the latest window.
     """
 
-    def __init__(self, params, name='FrequencyStatus'):
-        """Construct a FrequencyStatus class with the given parameters."""
+    def __init__(self, params, name='FrequencyStatus', clock=None):
+        """
+        Construct a FrequencyStatus class with the given parameters.
+
+        @param params The FrequencyStatusParam with the acceptable frequencies.
+        @param name The name of the task.
+        @param clock Clock instance used to compute statistics. If not provided,
+        the system time is used.
+        """
         DiagnosticTask.__init__(self, name)
         self.params = params
+        self.clock = Clock(clock_type=ClockType.ROS_TIME) if clock is None else clock
         self.lock = threading.Lock()
         self.clear()
 
@@ -92,8 +100,7 @@ class FrequencyStatus(DiagnosticTask):
         """Reset the statistics."""
         with self.lock:
             self.count = 0
-            clock = Clock(clock_type=ClockType.ROS_TIME)
-            curtime = clock.now()
+            curtime = self.clock.now()
             self.times = [curtime for i in range(self.params.window_size)]
             self.seq_nums = [0 for i in range(self.params.window_size)]
             self.hist_indx = 0
@@ -106,12 +113,16 @@ class FrequencyStatus(DiagnosticTask):
     def run(self, stat):
         """Create the diagnostics."""
         with self.lock:
-            clock = Clock(clock_type=ClockType.ROS_TIME)
-            curtime = clock.now()
+            curtime = self.clock.now()
             curseq = self.count
             events = curseq - self.seq_nums[self.hist_indx]
             window = (curtime - self.times[self.hist_indx]).nanoseconds * 1e-9
-            freq = events / window
+            if window != 0:
+                freq = events / window
+            else:
+                # The clock did not advance, e.g. simulation time that is
+                # paused or has not started yet.
+                freq = float('inf') if events > 0 else 0.0
             self.seq_nums[self.hist_indx] = curseq
             self.times[self.hist_indx] = curtime
             self.hist_indx = (self.hist_indx + 1) % self.params.window_size
@@ -175,10 +186,19 @@ class TimeStampStatus(DiagnosticTask):
     in a more persistent way.
     """
 
-    def __init__(self, params=TimeStampStatusParam(), name='Timestamp Status'):
-        """Construct the TimeStampStatus with the given parameters."""
+    def __init__(self, params=TimeStampStatusParam(), name='Timestamp Status',
+                 clock=None):
+        """
+        Construct the TimeStampStatus with the given parameters.
+
+        @param params The TimeStampStatusParam with the acceptable delays.
+        @param name The name of the task.
+        @param clock Clock instance used to compute statistics. If not provided,
+        the system time is used.
+        """
         DiagnosticTask.__init__(self, name)
         self.params = params
+        self.clock = Clock(clock_type=ClockType.ROS_TIME) if clock is None else clock
         self.lock = threading.Lock()
         self.early_count = 0
         self.late_count = 0
@@ -202,8 +222,7 @@ class TimeStampStatus(DiagnosticTask):
             if stamp == 0:
                 self.zero_seen = True
             else:
-                clock = Clock(clock_type=ClockType.ROS_TIME)
-                delta = clock.now().nanoseconds - stamp * 1e9
+                delta = self.clock.now().nanoseconds - stamp * 1e9
                 delta = delta * 1e-9
                 if not self.deltas_valid or delta > self.max_delta:
                     self.max_delta = delta
