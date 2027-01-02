@@ -316,6 +316,27 @@ class Updater(DiagnosticTaskVector):
         self.timer.reset()
         self.timer = self.node.create_timer(self.__period, self.update)
 
+    def stop(self):
+        """
+        Stop the periodic updates.
+
+        While stopped, the updater does not publish on its own: there are no
+        periodic updates, and tasks added in the meantime do not publish their
+        starting-up status. force_update() and broadcast() still publish.
+        This lets a lifecycle node keep its diagnostics quiet until it is
+        activated. Setting the period starts the periodic updates again.
+        """
+        self.timer.cancel()
+
+    def start(self):
+        """
+        Restart the periodic updates after stop().
+
+        The next update is published one period later. The updater starts on
+        its own when it is created, so this is only needed after stop().
+        """
+        self.timer.reset()
+
     def force_update(self):
         """Force sending out an update for all known DiagnosticStatus."""
         self.update()
@@ -378,7 +399,7 @@ class Updater(DiagnosticTaskVector):
 
     def addedTaskCallback(self, task):
         """Publish a task (called when added to the updater)."""
-        if self.__starting_up_status is None:
+        if self.__starting_up_status is None or self.timer.is_canceled():
             return
 
         stat = DiagnosticStatusWrapper()
