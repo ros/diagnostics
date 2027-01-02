@@ -116,6 +116,18 @@ TEST(SplitNameTests, SplitsCorrectly)
   EXPECT_EQ(splitName("just_node: diag"), std::make_tuple("", "just_node", "diag"));
 }
 
+TEST(SplitNameTests, RootNamespaceHasNoNamespace)
+{
+  EXPECT_EQ(splitName("/node"), std::make_tuple("", "node", ""));
+  EXPECT_EQ(splitName("/node: diag"), std::make_tuple("", "node", "diag"));
+
+  diagnostic_msgs::msg::DiagnosticStatus status;
+  status.name = "/node: diag";
+  std::string output;
+  statusToInfluxLineProtocol(output, status, "1672531200123456789");
+  EXPECT_EQ(output, "node,name=diag level=0 1672531200123456789\n");
+}
+
 // Test statusToInfluxLineProtocol
 TEST(StatusToInfluxLineProtocolTests, FormatsCorrectly)
 {

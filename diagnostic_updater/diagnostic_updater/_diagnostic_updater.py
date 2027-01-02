@@ -257,7 +257,7 @@ class Updater(DiagnosticTaskVector):
                 self.use_fqn_parameter, False).value
 
         if self.__use_fqn:
-            self.node_name = '/'.join([self.node.get_namespace(), self.node.get_name()])
+            self.node_name = self.node.get_fully_qualified_name()
         else:
             self.node_name = self.node.get_name()
 
