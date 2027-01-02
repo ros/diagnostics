@@ -105,10 +105,9 @@ public:
    * that is passed in.
    *
    * The combined level is the greater of the two levels to be merged.
-   * If both levels are non-zero (not OK), the messages are combined with a
-   * semicolon separator. If only one level is zero, and the other is
-   * non-zero, the message for the zero level is discarded. If both are
-   * zero, the new message is ignored.
+   * If both levels are zero (OK) or both are non-zero (not OK), the messages
+   * are combined with a semicolon separator. If only one level is zero, and
+   * the other is non-zero, the message for the zero level is discarded.
    *
    * \param lvl Numerical level to of the merged-in summary.
    * \param s Descriptive status message for the merged-in summary.
@@ -119,8 +118,8 @@ public:
     if ((lvl > 0) == (level > 0)) {
       if (!message.empty()) {
         message += "; ";
-        message += s;
       }
+      message += s;
     } else if (lvl > level) {
       message = s;
     }

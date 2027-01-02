@@ -147,7 +147,8 @@ typedef GenericFunctionDiagnosticTask<DiagnosticStatusWrapper>
  * The CompositeDiagnosticTask allows multiple DiagnosticTask instances to
  * be combined into a single task that produces a single single
  * DiagnosticStatusWrapped. The output of the combination has the max of
- * the status levels, and a concatenation of the non-zero-level messages.
+ * the status levels, and a concatenation of the non-zero-level messages, or
+ * of all messages if every level is zero.
  *
  * For instance, this could be used to combine the calibration and offset data
  * from an

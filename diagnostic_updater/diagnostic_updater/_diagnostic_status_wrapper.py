@@ -98,10 +98,9 @@ class DiagnosticStatusWrapper(DiagnosticStatus):
         merge in an intelligent manner, combining the summary in *this, with
         the one that is passed in.
         The combined level is the greater of the two levels to be merged.
-        If both levels are non-zero (not OK), the messages are combined with a
-        semicolon separator. If only one level is zero, and the other is
-        non-zero, the message for the zero level is discarded. If both are
-        zero, the new message is ignored.
+        If both levels are zero (OK) or both are non-zero (not OK), the messages
+        are combined with a semicolon separator. If only one level is zero, and
+        the other is non-zero, the message for the zero level is discarded.
         Usage:
         mergeSummary(diagnostic_status): merge from a DiagnosticStatus message
         mergeSummary(lvl,msg): sets from lvl and msg
