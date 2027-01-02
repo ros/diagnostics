@@ -47,6 +47,9 @@ import diagnostic_updater as DIAG
 import rclpy
 from rclpy.node import Node
 
+# The sensors command prints small voltages with a prefix, but their limits in V.
+VOLT_DIVISORS = {'mV': 1e3, 'uV': 1e6, 'nV': 1e9}
+
 
 class Sensor(object):
 
@@ -132,20 +135,21 @@ def parse_sensor_line(line):
         sensor.alarm = True
 
     if reading.find('°C') == -1:
-        sensor.input = float(reading.split()[0])
+        value, *unit = reading.split()
+        sensor.input = float(value) / VOLT_DIVISORS.get(''.join(unit), 1)
     else:
         sensor.input = float(reading.split('°C')[0])
 
     params = params.split(',')
     for param in params:
-        m = re.search('[0-9]+.[0-9]*', param)
+        m = re.search(r'[+-]?[0-9]+\.?[0-9]*', param)
         if param.find('min') != -1:
             sensor.min = float(m.group(0))
         elif param.find('max') != -1:
             sensor.max = float(m.group(0))
         elif param.find('high') != -1:
             sensor.high = float(m.group(0))
-        elif param.find('crit') != -1:
+        elif param.find('crit') != -1 and param.find('crit low') == -1:
             sensor.critical = float(m.group(0))
 
     return sensor

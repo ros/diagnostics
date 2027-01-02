@@ -58,6 +58,11 @@ if(BUILD_TESTING)
         TARGET hd_monitor_launchtest
         RUNNER "${ISOLATED_TEST_RUNNER}"
         TIMEOUT 20)
+
+    ament_add_pytest_test(
+        test_sensors_units
+        test/systemtest/test_sensors_units.py
+        TIMEOUT 10)
 endif()
 
 ament_package()
